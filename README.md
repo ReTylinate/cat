@@ -21,6 +21,9 @@ sudo pacman -U tricolon-git-*-x86_64.pkg.tar.zst cat-shell-git-*-x86_64.pkg.tar.
 cat                     # first run: backup, chsh, hunt
 ```
 
+`:3` comes bundled in; its own home is
+https://github.com/ReTylinate/tricolon.
+
 `:3` also has its own release stream if you want it alone:
 
 ```sh
@@ -37,7 +40,9 @@ cargo build --release
 No AUR account exists for this project (registration is closed), so use the
 release packages, `install.sh`, or `makepkg -si`.
 
-comes with :3 bundled in, see https://github.com/ReTylinate/tricolon
+That's it. You should already know how a cat works. If you have never owned
+one, this is a good place to start.
+
 ## Development
 
 Needs Rust, `fish`, `bash` and `libarchive`.
