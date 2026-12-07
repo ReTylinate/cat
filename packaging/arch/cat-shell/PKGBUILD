@@ -1,18 +1,18 @@
-# Maintainer: cat <cat@localhost>
+# Maintainer: ReTylinate <ReTylinate@users.noreply.github.com>
 pkgname=cat-shell-git
 pkgver=r6.892da1b
 pkgrel=1
 pkgdesc="A fish-eating con-cat-enated shell with :3 built in"
 arch=('x86_64' 'aarch64')
-url="https://example.invalid/cat"
+url="https://github.com/ReTylinate/cat"
 license=('MIT')
 depends=('tricolon-git' 'bash' 'coreutils')
 optdepends=('fish: the thing you hunt; cat cannot run fish code without one')
 makedepends=('cargo' 'git')
 options=(!debug)
 # AUR: point CAT_SRC at the published clone, e.g. CAT_SRC=/tmp/cat-src.
-: "${CAT_SRC:=/tmp/cat-src}"
-source=("$pkgname::git+file://$CAT_SRC")
+: "${CAT_SRC:=https://github.com/ReTylinate/cat.git}"
+source=("$pkgname::git+$CAT_SRC")
 sha256sums=('SKIP')
 install=cat-shell.install
 

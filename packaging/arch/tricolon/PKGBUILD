@@ -1,17 +1,17 @@
-# Maintainer: cat <cat@localhost>
+# Maintainer: ReTylinate <ReTylinate@users.noreply.github.com>
 pkgname=tricolon-git
 pkgver=r6.892da1b
 pkgrel=1
 pkgdesc="The :3 command suite: code health, tree badges, network diagnostics"
 arch=('x86_64' 'aarch64')
-url="https://example.invalid/cat"
+url="https://github.com/ReTylinate/cat"
 license=('MIT')
 depends=('glibc' 'gcc-libs')
 makedepends=('cargo' 'git')
 options=(!debug)
-# AUR: point CAT_SRC at the published clone, e.g. CAT_SRC=/tmp/cat-src.
-: "${CAT_SRC:=/tmp/cat-src}"
-source=("$pkgname::git+file://$CAT_SRC")
+# Override CAT_SRC to build from another clone.
+: "${CAT_SRC:=https://github.com/ReTylinate/cat.git}"
+source=("$pkgname::git+$CAT_SRC")
 sha256sums=('SKIP')
 
 pkgver() {
