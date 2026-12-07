@@ -2,6 +2,7 @@
 **/*.rs.bk
 *.profraw
 .DS_Store
+core.*
 packaging/**/src/
 packaging/**/pkg/
 packaging/**/*.pkg.tar.*
