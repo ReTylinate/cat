@@ -179,7 +179,8 @@ check(status is not None and os.WIFSIGNALED(status) and os.WTERMSIG(status) == 1
 check(not fed(), "crash left a fish inside")
 check(not os.path.exists(os.path.join(BINPATH, "fish")), "crash left the outside fish")
 check(not os.path.exists(BIN), "cat did not remove itself after overeating")
-check(os.path.exists(os.path.join(ROOT, "cfg", "fish", "config.fish")),
+restored = os.path.join(ROOT, "cfg", "fish", "config.fish")
+check(os.path.exists(restored) and "SMOKE_VAR restored" in open(restored).read(),
       "config was not restored after the crash")
 
 # 3. Starving runs, three of them, from a reinstall.

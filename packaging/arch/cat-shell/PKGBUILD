@@ -1,6 +1,6 @@
 # Maintainer: cat <cat@localhost>
 pkgname=cat-shell-git
-pkgver=r1.0000000
+pkgver=r2.d9bc401
 pkgrel=1
 pkgdesc="A fish-eating con-cat-enated shell with :3 built in"
 arch=('x86_64' 'aarch64')

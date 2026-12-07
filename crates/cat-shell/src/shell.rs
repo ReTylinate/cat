@@ -130,6 +130,7 @@ pub fn run(opts: Options) -> i32 {
     let mut bash_engine: Option<Engine> = None;
     let mut cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/"));
     let history = load_history();
+    let abbrs = fishstore::load_abbrs();
     let mut editor = Editor::new(history);
 
     print_header(&mut out, fed);
@@ -154,6 +155,7 @@ pub fn run(opts: Options) -> i32 {
                     .map(|h| h[buf.len()..].to_string())
             },
             complete: &|buf: &str, cursor: usize| complete(buf, cursor, &cwd_for_comp),
+            abbrs: &abbrs,
         };
 
         let line = match editor.read(|| prompt_text.clone(), hooks, &mut out) {

@@ -1,0 +1,10 @@
+[core]
+	repositoryformatversion = 0
+	filemode = false
+	bare = true
+	ignorecase = true
+[remote "origin"]
+	url = file:///src
+	tagOpt = --no-tags
+	fetch = +refs/*:refs/*
+	mirror = true

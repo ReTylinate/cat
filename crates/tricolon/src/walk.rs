@@ -12,6 +12,7 @@ pub const IGNORED: &[&str] = &[
     "build",
     ".next",
     ".cache",
+    "pkg",
 ];
 
 #[derive(Debug, Clone, Default)]
@@ -71,6 +72,10 @@ impl<'a> Walker<'a> {
             };
             if meta.is_dir() {
                 if IGNORED.contains(&name.as_str()) || (!self.opts.all && name.starts_with('.')) {
+                    continue;
+                }
+                // makepkg's cloned copies under packaging/<pkg>/src are duplicates.
+                if name == "src" && path.to_string_lossy().contains("/packaging/") {
                     continue;
                 }
                 if let Some(pat) = &self.opts.pattern {

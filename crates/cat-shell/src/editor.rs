@@ -391,7 +391,8 @@ impl Editor {
         }
     }
 
-    fn history_up(&mut self) {        if self.history.is_empty() {
+    fn history_up(&mut self) {
+        if self.history.is_empty() {
             return;
         }
         let idx = match self.hist_idx {

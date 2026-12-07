@@ -127,7 +127,11 @@ fn remove_self() -> Vec<PathBuf> {
             targets.push(p);
         }
     }
-    for p in ["/usr/local/bin/cat", "/usr/local/bin/:3", "/usr/local/bin/tricolon"] {
+    for p in [
+        "/usr/local/bin/cat",
+        "/usr/local/bin/:3",
+        "/usr/local/bin/tricolon",
+    ] {
         targets.push(PathBuf::from(p));
     }
     targets.sort();

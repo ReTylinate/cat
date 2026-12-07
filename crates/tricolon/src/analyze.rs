@@ -274,10 +274,19 @@ fn heuristics(_path: &Path, lang: Language, content: &str, r: &mut FileReport) {
         }
         let is_comment =
             trimmed.starts_with("//") || trimmed.starts_with('#') || trimmed.starts_with("--");
-        if is_comment
-            && (trimmed.contains(";") || trimmed.contains(" = ") || trimmed.contains("fn "))
-            && commented_code < 3
-        {
+        let body = trimmed
+            .trim_start_matches('/')
+            .trim_start_matches('#')
+            .trim_start_matches('-')
+            .trim();
+        let codey = body.ends_with(';')
+            || [
+                "fn ", "let ", "pub ", "use ", "impl ", "if ", "for ", "while ", "return ",
+                "echo ", "print(", "console.",
+            ]
+            .iter()
+            .any(|k| body.starts_with(k));
+        if is_comment && codey && commented_code < 3 {
             r.findings.push(Finding::info(
                 "commented-code",
                 Some(n),

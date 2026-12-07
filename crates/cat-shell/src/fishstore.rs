@@ -264,8 +264,7 @@ pub fn data_dirs(root: &Path) -> String {
     format!("{}/usr/share:{existing}", root.display())
 }
 
-pub fn list_versions() -> Vec<String> {
-    let mut v = std::fs::read_dir(paths::fish_store())
+pub fn list_versions() -> Vec<String> {    let mut v = std::fs::read_dir(paths::fish_store())
         .map(|r| {
             r.flatten()
                 .filter(|e| e.path().join("usr/bin/fish").exists())
@@ -321,8 +320,48 @@ fn distro() -> String {
         .unwrap_or_else(|| "unknown".into())
 }
 
-pub fn is_root() -> bool {
-    unsafe { libc::geteuid() == 0 }
+/// Abbreviations are universal variables. Ask fish for the resolved list
+/// (config and universals both loaded), so conf.d abbrs are included too.
+pub fn load_abbrs() -> Vec<(String, String)> {
+    let bin = internal();
+    let bin = if bin.exists() { bin } else { match paths::system_fish() {
+        Some(p) => p,
+        None => return Vec::new(),
+    } };
+    let dir = paths::fish_config_dir();
+    let mut script = String::from("abbr --show 2>/dev/null");
+    if dir.join("config.fish").is_file() {
+        script = format!(
+            "source '{}'; ",
+            dir.join("config.fish").display().to_string().replace('\'', "\\'")
+        ) + &script;
+    }
+    let mut cmd = Command::new(bin);
+    cmd.arg("-c").arg(script);
+    let Ok(out) = cmd.output() else { return Vec::new() };
+    let mut abbrs = Vec::new();
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        let Some(rest) = line.strip_prefix("abbr -a -- ") else { continue };
+        let mut pieces = rest.splitn(2, ' ');
+        let name = unquote(pieces.next().unwrap_or(""));
+        let value = unquote(pieces.next().unwrap_or(""));
+        if !name.is_empty() && !value.is_empty() {
+            abbrs.push((name, value));
+        }
+    }
+    abbrs
+}
+
+fn unquote(s: &str) -> String {
+    let s = s.trim();
+    if s.len() >= 2 && s.starts_with('\'') && s.ends_with('\'') {
+        s[1..s.len() - 1].replace("\\'", "'")
+    } else {
+        s.to_string()
+    }
+}
+
+pub fn is_root() -> bool {    unsafe { libc::geteuid() == 0 }
 }
 
 pub fn now() -> u64 {

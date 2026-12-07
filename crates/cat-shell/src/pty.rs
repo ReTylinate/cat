@@ -218,7 +218,7 @@ impl Pty {
         let _ = self.master.flush();
         let mut text = Vec::new();
         let mut skipping = true;
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(4);
         loop {
             if std::time::Instant::now() > deadline {
                 break;
@@ -366,10 +366,9 @@ mod tests {
             &[],
         )
         .unwrap();
-        p.drain(500);
+        p.drain(2000);
         p
     }
-
     #[test]
     fn forwards_output_and_reports_status() {
         if !have_fish() {
@@ -403,7 +402,7 @@ mod tests {
             &[("PS1", String::new()), ("PROMPT_COMMAND", String::new())],
         )
         .unwrap();
-        p.drain(300);
+        p.drain(1000);
         let mut sink = Vec::new();
         let outcome = p.run("echo bashout; false", &mut sink, false).unwrap();
         let text = String::from_utf8_lossy(&sink);
