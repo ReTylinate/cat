@@ -52,19 +52,19 @@ Exit codes: `0` fine, `1` findings, `2` usage, `3` nothing to scan.
 
 ## Development
 
-```
-scripts/arch.sh 'cargo test'
-scripts/arch.sh 'crate=1 cargo test'   # at the prompt
-```
-
-Everything builds and tests inside Arch: natively in the `Arch` WSL distro,
-with the container path kept as a fallback. Source lives at
-`/mnt/c/Users/disgu/Documents/Default Project`, artifacts in `/home/dev/target`.
+Needs Rust, `fish`, `bash` and `libarchive`.
 
 ```sh
-scripts/arch.sh 'cargo test'
-scripts/arch.sh 'python3 scripts/smoke.py'
+cargo test          # unit, integration, pty
+cargo clippy --workspace --all-targets
+python3 scripts/smoke.py
 ```
+
+`scripts/arch.sh` runs a command in an Arch environment if one is set up
+(native distro or container). `scripts/pkg.sh` builds both packages as a
+normal user; `CAT_SRC` points `makepkg` at a clone.
+
+CI runs the lint, test, smoke and packaging gates on every push.
 
 ## Recovery
 
