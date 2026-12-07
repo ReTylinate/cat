@@ -5,4 +5,5 @@
 core.*
 packaging/**/src/
 packaging/**/pkg/
+packaging/**/*-git/
 packaging/**/*.pkg.tar.*
