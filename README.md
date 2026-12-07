@@ -15,24 +15,29 @@ $ :3 -c -ul        # network test as a cat face
 
 ## Install
 
-Releases carry built `.pkg.tar.zst` packages:
+`cat` releases bundle `:3`; the cat release carries both packages.
 
 ```sh
+# from the cat release, both assets in one directory:
 sudo pacman -U tricolon-git-*-x86_64.pkg.tar.zst cat-shell-git-*-x86_64.pkg.tar.zst
 cat                     # first run: backup, chsh, hunt
+```
+
+`:3` also has its own release stream if you want it alone:
+
+```sh
+sudo pacman -U tricolon-git-*-x86_64.pkg.tar.zst
 ```
 
 Or build locally:
 
 ```sh
 cargo build --release
-./install.sh            # or: cd packaging/arch/tricolon && makepkg -si
-cat
+./install.sh            # or: bash scripts/pkg.sh
 ```
 
 No AUR account exists for this project (registration is closed), so use the
-release packages, `install.sh`, or `makepkg -si`. `scripts/pkg.sh` builds
-both packages.
+release packages, `install.sh`, or `makepkg -si`.
 
 ## First run
 
