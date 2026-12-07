@@ -29,7 +29,8 @@ build() {
 
 package() {
     cd "$pkgname"
-    install -Dm755 "$srcdir/target/release/catsh" "$pkgdir/usr/bin/catsh"
+    target_dir="${CARGO_TARGET_DIR:-$srcdir/target}"
+    install -Dm755 "$target_dir/release/catsh" "$pkgdir/usr/bin/catsh"
     install -Dm644 docs/cat.1 "$pkgdir/usr/share/man/man1/catsh.1"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

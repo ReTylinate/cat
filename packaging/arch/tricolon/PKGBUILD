@@ -27,7 +27,8 @@ build() {
 
 package() {
     cd "$pkgname"
-    install -Dm755 "$srcdir/target/release/tricolon" "$pkgdir/usr/bin/tricolon"
+    target_dir="${CARGO_TARGET_DIR:-$srcdir/target}"
+    install -Dm755 "$target_dir/release/tricolon" "$pkgdir/usr/bin/tricolon"
     ln -s tricolon "$pkgdir/usr/bin/:3"
     install -Dm644 docs/tricolon.1 "$pkgdir/usr/share/man/man1/:3.1"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
