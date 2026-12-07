@@ -264,7 +264,8 @@ pub fn data_dirs(root: &Path) -> String {
     format!("{}/usr/share:{existing}", root.display())
 }
 
-pub fn list_versions() -> Vec<String> {    let mut v = std::fs::read_dir(paths::fish_store())
+pub fn list_versions() -> Vec<String> {
+    let mut v = std::fs::read_dir(paths::fish_store())
         .map(|r| {
             r.flatten()
                 .filter(|e| e.path().join("usr/bin/fish").exists())
@@ -320,36 +321,78 @@ fn distro() -> String {
         .unwrap_or_else(|| "unknown".into())
 }
 
-/// Abbreviations are universal variables. Ask fish for the resolved list
-/// (config and universals both loaded), so conf.d abbrs are included too.
+/// Abbreviations from config files, conf.d and fish's universal variables.
+/// Read directly so a concurrently busy fish cannot make this flaky.
 pub fn load_abbrs() -> Vec<(String, String)> {
-    let bin = internal();
-    let bin = if bin.exists() { bin } else { match paths::system_fish() {
-        Some(p) => p,
-        None => return Vec::new(),
-    } };
-    let dir = paths::fish_config_dir();
-    let mut script = String::from("abbr --show 2>/dev/null");
-    if dir.join("config.fish").is_file() {
-        script = format!(
-            "source '{}'; ",
-            dir.join("config.fish").display().to_string().replace('\'', "\\'")
-        ) + &script;
-    }
-    let mut cmd = Command::new(bin);
-    cmd.arg("-c").arg(script);
-    let Ok(out) = cmd.output() else { return Vec::new() };
     let mut abbrs = Vec::new();
-    for line in String::from_utf8_lossy(&out.stdout).lines() {
-        let Some(rest) = line.strip_prefix("abbr -a -- ") else { continue };
-        let mut pieces = rest.splitn(2, ' ');
-        let name = unquote(pieces.next().unwrap_or(""));
-        let value = unquote(pieces.next().unwrap_or(""));
-        if !name.is_empty() && !value.is_empty() {
-            abbrs.push((name, value));
+    let dir = paths::fish_config_dir();
+    let mut files = Vec::new();
+    if dir.join("config.fish").is_file() {
+        files.push(dir.join("config.fish"));
+    }
+    if dir.join("conf.d").is_dir() {
+        if let Ok(entries) = std::fs::read_dir(dir.join("conf.d")) {
+            for e in entries.flatten() {
+                let p = e.path();
+                if p.extension().map(|x| x == "fish").unwrap_or(false) {
+                    files.push(p);
+                }
+            }
         }
     }
+    for f in files {
+        if let Ok(text) = std::fs::read_to_string(f) {
+            parse_abbr_lines(&text, &mut abbrs);
+        }
+    }
+    if let Ok(vars) = std::fs::read_to_string(dir.join("fish_variables")) {
+        for line in vars.lines() {
+            let Some(rest) = line.trim().strip_prefix("SETUVAR _fish_abbr_") else {
+                continue;
+            };
+            let Some((name, value)) = rest.split_once(':') else {
+                continue;
+            };
+            abbrs.push((name.to_string(), unescape_uv(value)));
+        }
+    }
+    abbrs.sort();
+    abbrs.dedup();
     abbrs
+}
+
+fn parse_abbr_lines(text: &str, out: &mut Vec<(String, String)>) {
+    for line in text.lines() {
+        let mut rest = match line.trim_start().strip_prefix("abbr ") {
+            Some(r) => r.trim(),
+            None => continue,
+        };
+        while rest.starts_with('-') {
+            match rest.split_once(' ') {
+                Some((_, tail)) => rest = tail.trim_start(),
+                None => {
+                    rest = "";
+                    break;
+                }
+            }
+        }
+        let (name, value) = match rest.split_once(' ') {
+            Some(v) => v,
+            None => continue,
+        };
+        let name = unquote(name);
+        let value = unquote(value);
+        if !name.is_empty() && !value.is_empty() {
+            out.push((name, value));
+        }
+    }
+}
+
+fn unescape_uv(s: &str) -> String {
+    unquote(s)
+        .replace("\\x20", " ")
+        .replace("\\n", "\n")
+        .replace("\\\\", "\\")
 }
 
 fn unquote(s: &str) -> String {
@@ -361,7 +404,8 @@ fn unquote(s: &str) -> String {
     }
 }
 
-pub fn is_root() -> bool {    unsafe { libc::geteuid() == 0 }
+pub fn is_root() -> bool {
+    unsafe { libc::geteuid() == 0 }
 }
 
 pub fn now() -> u64 {
@@ -408,6 +452,36 @@ mod tests {
         assert!(internal().starts_with(dir.path()));
         assert!(configs_dir().starts_with(dir.path()));
         assert!(!fed());
+    }
+
+    #[test]
+    fn parses_abbreviation_forms() {
+        let mut v = Vec::new();
+        parse_abbr_lines(
+            "abbr -a -- gs 'git status'\nabbr -a ll 'ls -l'\nabbr --add x y\nset -gx abbr no\n",
+            &mut v,
+        );
+        assert_eq!(
+            v,
+            vec![
+                ("gs".to_string(), "git status".to_string()),
+                ("ll".to_string(), "ls -l".to_string()),
+                ("x".to_string(), "y".to_string())
+            ]
+        );
+    }
+
+    #[test]
+    fn loads_abbrs_from_config_dir() {
+        let _g = crate::testlock::lock();
+        let dir = tempfile::tempdir().unwrap();
+        let fish = dir.path().join("fish");
+        std::fs::create_dir_all(&fish).unwrap();
+        std::fs::write(fish.join("config.fish"), "abbr -a gs 'git status'\n").unwrap();
+        std::env::set_var("CAT_FISH_CONFIG_DIR", &fish);
+        let abbrs = load_abbrs();
+        assert!(abbrs.contains(&("gs".to_string(), "git status".to_string())));
+        std::env::remove_var("CAT_FISH_CONFIG_DIR");
     }
 
     #[test]

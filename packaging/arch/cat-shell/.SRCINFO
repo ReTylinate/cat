@@ -1,0 +1,20 @@
+pkgbase = cat-shell-git
+	pkgdesc = A fish-eating con-cat-enated shell with :3 built in
+	pkgver = r4.43dbe45
+	pkgrel = 1
+	url = https://example.invalid/cat
+	install = cat-shell.install
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	makedepends = cargo
+	makedepends = git
+	depends = tricolon-git
+	depends = bash
+	depends = coreutils
+	optdepends = fish: the thing you hunt; cat cannot run fish code without one
+	options = !debug
+	source = cat-shell-git::git+file:///src
+	sha256sums = SKIP
+
+pkgname = cat-shell-git

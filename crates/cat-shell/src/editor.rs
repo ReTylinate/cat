@@ -371,23 +371,31 @@ impl Editor {
 
     /// Replace the token before the cursor with its abbreviation expansion.
     fn expand(&mut self, abbrs: &[(String, String)]) {
-        if abbrs.is_empty() || self.cursor == 0 {
+        if abbrs.is_empty() {
             return;
         }
-        let start = self.buffer[..self.cursor]
+        let mut end = self.cursor;
+        while end > 0 && self.buffer[end - 1].is_whitespace() {
+            end -= 1;
+        }
+        if end == 0 {
+            return;
+        }
+        let start = self.buffer[..end]
             .iter()
             .rposition(|c| c.is_whitespace())
             .map(|i| i + 1)
             .unwrap_or(0);
-        let token: String = self.buffer[start..self.cursor].iter().collect();
+        let token: String = self.buffer[start..end].iter().collect();
         if token.is_empty() {
             return;
         }
         if let Some((_, expansion)) = abbrs.iter().find(|(name, _)| name == &token) {
             let chars: Vec<char> = expansion.chars().collect();
             let len = chars.len();
-            self.buffer.splice(start..self.cursor, chars);
-            self.cursor = start + len;
+            let trailing = self.cursor - end;
+            self.buffer.splice(start..end, chars);
+            self.cursor = start + len + trailing;
         }
     }
 
@@ -451,6 +459,20 @@ mod tests {
         assert_eq!(e.buffer.iter().collect::<String>(), "two");
         e.history_down();
         assert!(e.buffer.is_empty());
+    }
+
+    #[test]
+    fn expands_abbreviation_tokens() {
+        let abbrs = vec![("gs".to_string(), "git status".to_string())];
+        let mut e = Editor::new(vec![]);
+        e.buffer = "gs".chars().collect();
+        e.cursor = 2;
+        e.expand(&abbrs);
+        assert_eq!(e.buffer.iter().collect::<String>(), "git status");
+        e.buffer.push(' ');
+        e.cursor += 1;
+        e.expand(&abbrs);
+        assert_eq!(e.buffer.iter().collect::<String>(), "git status ");
     }
 
     #[test]

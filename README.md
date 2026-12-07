@@ -60,6 +60,9 @@ scripts/arch.sh 'crate=1 cargo test'   # at the prompt
 Everything builds and tests inside `archlinux:latest`; source is mounted at
 `/src`, build artifacts live on an ext4 volume at `/target`.
 
+The container expects a running Docker daemon in WSL. Start it once with
+`sudo dockerd &` if `scripts/arch.sh` reports it is down.
+
 ## Recovery
 
 `cat --restore-fish` puts the fish back. `cat --uninstall` gives everything

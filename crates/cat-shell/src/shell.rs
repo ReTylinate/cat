@@ -8,7 +8,7 @@ use kitty_core::paths;
 use kitty_core::satiety::{Hunger, Launch};
 
 use crate::editor::{Editor, Hooks, Read};
-use crate::engine::{looks_bash, strip_force, Engine, Kind};
+use crate::engine::{self, looks_bash, strip_force, Engine, Kind};
 use crate::fishstore;
 use crate::prompt;
 use crate::quirks;
@@ -193,6 +193,7 @@ pub fn run(opts: Options) -> i32 {
                 Kind::Fish
             }
         });
+        let command = engine::expand_abbreviation(&command, &abbrs);
         let filter = paths::filter_state().exists() || cfg.filter_permanent;
         if filter && !cfg.filter_permanent {
             let _ = std::fs::remove_file(paths::filter_state());

@@ -62,7 +62,7 @@ STARVE_ENV = dict(ENV, PATH=f"{INSTALL}:{NBIN}")
 
 # A pre-existing fish config so restore has something to prove.
 with open(os.path.join(ROOT, "cfg", "fish", "config.fish"), "w") as f:
-    f.write("set -gx SMOKE_VAR restored\n")
+    f.write("set -gx SMOKE_VAR restored\nabbr -a gs 'git status'\n")
 
 failures = []
 
@@ -79,6 +79,7 @@ class Session:
     def __init__(self, *args, env=None):
         self.pid, self.fd = start(*args, env=env)
         self.buf = b""
+        self.scan = 0
 
     def read(self, timeout=0.2):
         r, _, _ = select.select([self.fd], [], [], timeout)
@@ -92,26 +93,31 @@ class Session:
         sys.stdout.write(chunk.decode("utf-8", "replace"))
         return chunk
 
-    def expect(self, needle, since=0, timeout=40):
+    def expect(self, needle, since=None, timeout=40):
+        start_at = self.scan if since is None else since
         end = time.time() + timeout
         while time.time() < end:
-            if needle.encode() in self.buf[since:]:
+            idx = self.buf.find(needle.encode(), start_at)
+            if idx >= 0:
+                self.scan = idx + len(needle.encode())
                 return True
             if not self.read(0.2) and time.time() > end - 0.1:
                 break
         print(f"EXPECT fail {needle!r}")
+        print("  found=", self.buf.find(needle.encode()), "scan=", start_at, "len=", len(self.buf))
+        print("  from scan:", self.buf[start_at:start_at + 300])
+        print("  tail:", self.buf[-200:])
         failures.append(f"missing {needle!r}")
+        self.scan = len(self.buf)
         return False
 
     def mark(self):
-        return len(self.buf)
+        return self.scan
 
     def cmd(self, text, expected, prompt=":3 "):
-        position = self.mark()
         self.send(text + "\r")
-        self.expect(expected, position)
-        position = self.mark()
-        self.expect(prompt, position)
+        self.expect(expected)
+        self.expect(prompt)
 
     def send(self, text):
         os.write(self.fd, text.encode())
@@ -162,9 +168,8 @@ s.cmd("echo (math 6+36)", "42")
 s.cmd("fish! echo (string upper abc)", "ABC")
 s.cmd("bash! echo $((7*7))", "49")
 s.cmd(":3 -c -u", "armed")
-position = s.mark()
-s.send("echo Left\r")
-s.expect("Weft", position)
+s.cmd("echo Left", "Weft")
+s.cmd("gs", "git status")
 s.send("exit\r")
 check(s.wait() in (0, None), "clean exit failed")
 

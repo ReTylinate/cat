@@ -159,6 +159,29 @@ pub fn quote_fish(p: &Path) -> String {
     )
 }
 
+/// Read fish abbreviations as name → expansion pairs.
+pub fn expand_abbreviation(line: &str, abbrs: &[(String, String)]) -> String {
+    let trimmed = line.trim_start();
+    let (head, tail) = match trimmed.split_once(' ') {
+        Some((h, t)) => (h, t),
+        None => (trimmed, ""),
+    };
+    let mut current = head.to_string();
+    let mut hops = 0;
+    while let Some((_, expansion)) = abbrs.iter().find(|(n, _)| *n == current) {
+        if hops > 8 {
+            break;
+        }
+        current = expansion.clone();
+        hops += 1;
+    }
+    if tail.is_empty() {
+        current
+    } else {
+        format!("{current} {tail}")
+    }
+}
+
 pub fn looks_bash(line: &str) -> bool {
     let t = line.trim_start();
     let bash_words = [
@@ -216,6 +239,17 @@ mod tests {
         assert!(looks_bash("[[ -f x ]]"));
         assert!(looks_bash("x=$((1+2))"));
         assert!(!looks_bash("echo hi"));
+    }
+
+    #[test]
+    fn abbreviations_expand_and_chain() {
+        let abbrs = vec![
+            ("gs".to_string(), "git status".to_string()),
+            ("g".to_string(), "gs".to_string()),
+        ];
+        assert_eq!(expand_abbreviation("gs -s", &abbrs), "git status -s");
+        assert_eq!(expand_abbreviation("g", &abbrs), "git status");
+        assert_eq!(expand_abbreviation("echo g", &abbrs), "echo g");
     }
 
     #[test]

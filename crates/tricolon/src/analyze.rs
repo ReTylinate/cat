@@ -230,22 +230,31 @@ fn run_syntax(prog: &str, args: &[&str], stdin: &str, r: &mut FileReport) {
         .push(Finding::error("parse", line, truncate(first, 200)));
 }
 
-fn heuristics(_path: &Path, lang: Language, content: &str, r: &mut FileReport) {
+fn heuristics(path: &Path, lang: Language, content: &str, r: &mut FileReport) {
+    let masked = mask(content, lang);
+    let masked_lines: Vec<&str> = masked.lines().collect();
+    let is_test =
+        path.components().any(|c| c.as_os_str() == "tests") || content.contains("#[cfg(test)]");
+    let is_src = path.components().any(|c| c.as_os_str() == "src");
     let mut unwraps = 0usize;
     let mut long_fns: Vec<(usize, usize)> = Vec::new();
     let mut fn_start: Option<(usize, i32)> = None; // line, depth at start
     let mut depth = 0i32;
     let mut nested = 0usize;
     let mut commented_code = 0usize;
+    let mut unsafe_seen = 0usize;
+    let mut panic_seen = 0usize;
 
     for (idx, line) in content.lines().enumerate() {
         let n = idx + 1;
         let trimmed = line.trim();
+        let raw_code = masked_lines.get(idx).copied().unwrap_or("");
+        let code = raw_code.trim();
         if trimmed.starts_with("<<<<<<<") || trimmed.starts_with(">>>>>>>") {
             r.findings
                 .push(Finding::error("merge", Some(n), "merge marker"));
         }
-        if trimmed.contains("dbg!") || trimmed.contains("console.log(") {
+        if code.contains("dbg!") || code.contains("console.log(") {
             r.findings
                 .push(Finding::warn("debug", Some(n), "leftover debug output"));
         }
@@ -254,18 +263,23 @@ fn heuristics(_path: &Path, lang: Language, content: &str, r: &mut FileReport) {
             r.findings
                 .push(Finding::info("todo", Some(n), "unfinished thought"));
         }
-        if matches!(lang, Language::Rust | Language::TypeScript) && trimmed.contains("unwrap()") {
+        if matches!(lang, Language::Rust | Language::TypeScript)
+            && code.contains("unwrap()")
+            && !is_test
+        {
             unwraps += 1;
         }
-        if lang == Language::Rust && trimmed.contains("panic!") {
+        if lang == Language::Rust && code.contains("panic!") && panic_seen < 2 {
             r.findings
                 .push(Finding::info("panic", Some(n), "panics on purpose"));
+            panic_seen += 1;
         }
-        if lang == Language::Rust && trimmed.contains("unsafe") {
+        if lang == Language::Rust && code.contains("unsafe") && unsafe_seen < 2 {
             r.findings
                 .push(Finding::info("unsafe", Some(n), "unsafe block"));
+            unsafe_seen += 1;
         }
-        if line.len() > 120 {
+        if line.len() > 120 && !code.is_empty() {
             r.findings.push(Finding::info(
                 "long-line",
                 Some(n),
@@ -295,7 +309,7 @@ fn heuristics(_path: &Path, lang: Language, content: &str, r: &mut FileReport) {
             commented_code += 1;
         }
 
-        for ch in line.chars() {
+        for ch in code.chars() {
             if ch == '{' {
                 depth += 1;
             } else if ch == '}' {
@@ -303,7 +317,7 @@ fn heuristics(_path: &Path, lang: Language, content: &str, r: &mut FileReport) {
             }
         }
         let indent = line.chars().take_while(|c| c.is_whitespace()).count() / 4;
-        if indent > 4 && indent > nested {
+        if !code.is_empty() && indent > 4 && indent > nested {
             nested = indent;
             r.findings.push(Finding::warn(
                 "nesting",
@@ -311,10 +325,11 @@ fn heuristics(_path: &Path, lang: Language, content: &str, r: &mut FileReport) {
                 format!("{indent} levels deep"),
             ));
         }
-        let defs_fn = trimmed.starts_with("fn ")
-            || trimmed.starts_with("pub fn ")
-            || trimmed.starts_with("def ")
-            || trimmed.starts_with("function ");
+        let defs_fn = code.starts_with("fn ")
+            || code.starts_with("pub fn ")
+            || code.starts_with("async fn ")
+            || code.starts_with("def ")
+            || code.starts_with("function ");
         if defs_fn && fn_start.is_none() {
             fn_start = Some((n, depth));
         }
@@ -344,10 +359,153 @@ fn heuristics(_path: &Path, lang: Language, content: &str, r: &mut FileReport) {
         r.findings
             .push(Finding::warn("unwrap", None, format!("{unwraps} unwraps")));
     }
-    if !content.contains("test") && matches!(lang, Language::Rust) {
+    if lang == Language::Rust && is_src && !is_test && !content.contains("#[cfg(test)]") {
         r.findings
             .push(Finding::info("tests", None, "no tests in file"));
     }
+}
+
+/// Blank out comments and string/char literal contents, keeping newlines so
+/// line numbers and indentation survive. Braces inside help text vanish.
+fn mask(content: &str, lang: Language) -> String {
+    let slash_comments = matches!(
+        lang,
+        Language::Rust | Language::JavaScript | Language::TypeScript | Language::C | Language::Go
+    );
+    let hash_comments = matches!(
+        lang,
+        Language::Python | Language::Shell | Language::Toml | Language::Plain
+    );
+    let mut out = String::with_capacity(content.len());
+    let mut chars = content.chars().peekable();
+    let mut line_comment = false;
+    let mut block_comment = false;
+    let mut string: Option<char> = None;
+    let mut raw_hashes = 0usize;
+    let mut prev = '\0';
+
+    while let Some(c) = chars.next() {
+        if line_comment {
+            if c == '\n' {
+                line_comment = false;
+                out.push('\n');
+            } else {
+                out.push(' ');
+            }
+            prev = c;
+            continue;
+        }
+        if block_comment {
+            if c == '*' && chars.peek() == Some(&'/') {
+                chars.next();
+                out.push_str("  ");
+                block_comment = false;
+            } else {
+                out.push(if c == '\n' { '\n' } else { ' ' });
+            }
+            prev = c;
+            continue;
+        }
+        if let Some(q) = string {
+            if raw_hashes > 0 {
+                if c == '"' {
+                    let mut ahead = chars.clone();
+                    if (0..raw_hashes).all(|_| ahead.next() == Some('#')) {
+                        for _ in 0..raw_hashes {
+                            chars.next();
+                        }
+                        out.push('"');
+                        for _ in 0..raw_hashes {
+                            out.push('#');
+                        }
+                        string = None;
+                        raw_hashes = 0;
+                    } else {
+                        out.push(' ');
+                    }
+                } else {
+                    out.push(if c == '\n' { '\n' } else { ' ' });
+                }
+                prev = c;
+                continue;
+            }
+            if c == '\\' {
+                out.push(' ');
+                if let Some(next) = chars.next() {
+                    out.push(if next == '\n' { '\n' } else { ' ' });
+                }
+                continue;
+            }
+            if c == q {
+                string = None;
+                out.push(c);
+            } else {
+                out.push(if c == '\n' { '\n' } else { ' ' });
+            }
+            prev = c;
+            continue;
+        }
+        if lang == Language::Rust && c == 'r' && prev != '_' {
+            let mut ahead = chars.clone();
+            let mut hashes = 0;
+            while ahead.peek() == Some(&'#') {
+                ahead.next();
+                hashes += 1;
+            }
+            if ahead.peek() == Some(&'"') {
+                while chars.peek() == Some(&'#') {
+                    chars.next();
+                }
+                chars.next();
+                out.push('r');
+                for _ in 0..hashes {
+                    out.push('#');
+                }
+                out.push('"');
+                string = Some('"');
+                raw_hashes = hashes;
+                prev = '"';
+                continue;
+            }
+        }
+        if slash_comments && c == '/' {
+            match chars.peek() {
+                Some('/') => {
+                    chars.next();
+                    out.push_str("  ");
+                    line_comment = true;
+                    continue;
+                }
+                Some('*') => {
+                    chars.next();
+                    out.push_str("  ");
+                    block_comment = true;
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        if hash_comments && c == '#' {
+            line_comment = true;
+            out.push(' ');
+            continue;
+        }
+        if c == '"'
+            || (c == '\''
+                && matches!(
+                    lang,
+                    Language::Rust | Language::C | Language::Python | Language::Shell
+                ))
+        {
+            string = Some(c);
+            out.push(c);
+            prev = c;
+            continue;
+        }
+        out.push(c);
+        prev = c;
+    }
+    out
 }
 
 fn clippy(path: &Path, r: &mut FileReport) {
@@ -447,6 +605,30 @@ mod tests {
         let p = dir.path().join(name);
         std::fs::write(&p, body).unwrap();
         analyze(&p, &AnalyzeOptions { no_clippy: true }).unwrap()
+    }
+
+    #[test]
+    fn braces_in_raw_strings_do_not_nest() {
+        let body = "const H: &str = r#\"{ { { { { { { hello\n\"#;\nfn a() {}\n";
+        let r = analyze_str("a.rs", body);
+        assert!(
+            !r.findings.iter().any(|f| f.rule == "nesting"),
+            "{:?}",
+            r.findings
+        );
+    }
+
+    #[test]
+    fn test_files_do_not_trigger_unwrap_density() {
+        let dir = tempfile::tempdir().unwrap();
+        let tdir = dir.path().join("tests");
+        std::fs::create_dir(&tdir).unwrap();
+        let p = tdir.join("a.rs");
+        let body = (0..40).map(|_| "let x = y.unwrap();\n").collect::<String>();
+        std::fs::write(&p, &body).unwrap();
+        let r = analyze(&p, &AnalyzeOptions { no_clippy: true }).unwrap();
+        assert!(!r.findings.iter().any(|f| f.rule == "unwrap"));
+        assert!(!r.findings.iter().any(|f| f.rule == "tests"));
     }
 
     #[test]

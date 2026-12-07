@@ -154,3 +154,17 @@ fn offline_net_fails_without_fake() {
         .unwrap();
     assert_eq!(out.status.code(), Some(1));
 }
+
+#[test]
+fn scans_its_own_repo_without_compiling() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = Command::new(bin())
+        .args(["--no-clippy", "--no-color", "."])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("your code works"));
+    assert!(text.contains("file(s)"));
+}

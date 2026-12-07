@@ -219,11 +219,20 @@ fn scan(target: Option<&Path>, opts: &AnalyzeOptions) -> Result<Report, i32> {
         return Err(2);
     }
     let files = walk::collect_files(target, &walk::WalkOptions::default());
-    for f in &files {
-        if let Some(r) = analyze(f, opts) {
-            report.push(r);
+    let queue = std::sync::Mutex::new(files.into_iter().collect::<std::collections::VecDeque<_>>());
+    let results = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        for _ in 0..8 {
+            scope.spawn(|| loop {
+                let next = queue.lock().unwrap().pop_front();
+                let Some(path) = next else { break };
+                if let Some(report) = analyze(&path, opts) {
+                    results.lock().unwrap().push(report);
+                }
+            });
         }
-    }
+    });
+    report.files = results.into_inner().unwrap();
     if report.files.is_empty() {
         eprintln!(":3: nothing to sniff at");
         return Err(3);

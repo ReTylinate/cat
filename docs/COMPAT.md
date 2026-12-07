@@ -35,8 +35,8 @@ fish prompt.
 - `fish_prompt` is evaluated in a throwaway process, so side effects in the
   prompt function do not persist.
 - `funced` edits functions, not cat.
-- Universal variables and abbreviations are loaded by fish, but the tab
-  completer does not offer abbreviation expansions yet.
+- Universal variables are loaded by fish, and abbreviations from config,
+  conf.d and `fish_variables` expand on space or Enter in cat's editor.
 - Fish's own line editor still echoes injected input; cat strips that echo
   before it reaches the screen.
 
