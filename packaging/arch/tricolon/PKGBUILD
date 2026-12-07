@@ -8,6 +8,7 @@ url="https://example.invalid/cat"
 license=('MIT')
 depends=('gcc-libs')
 makedepends=('cargo' 'git')
+options=(!debug)
 source=("$pkgname::git+file:///src")
 sha256sums=('SKIP')
 
@@ -27,4 +28,5 @@ package() {
     install -Dm755 "$srcdir/target/release/tricolon" "$pkgdir/usr/bin/tricolon"
     ln -s tricolon "$pkgdir/usr/bin/:3"
     install -Dm644 docs/tricolon.1 "$pkgdir/usr/share/man/man1/:3.1"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

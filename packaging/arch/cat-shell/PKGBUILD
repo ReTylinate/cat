@@ -1,6 +1,6 @@
 # Maintainer: cat <cat@localhost>
 pkgname=cat-shell-git
-pkgver=r2.d9bc401
+pkgver=r3.f8ea24e
 pkgrel=1
 pkgdesc="A fish-eating con-cat-enated shell with :3 built in"
 arch=('x86_64' 'aarch64')
@@ -9,6 +9,7 @@ license=('MIT')
 depends=('tricolon-git' 'bash' 'coreutils')
 optdepends=('fish: the thing you hunt; cat cannot run fish code without one')
 makedepends=('cargo' 'git')
+options=(!debug)
 source=("$pkgname::git+file:///src")
 sha256sums=('SKIP')
 install=cat-shell.install
@@ -28,4 +29,5 @@ package() {
     cd "$pkgname"
     install -Dm755 "$srcdir/target/release/catsh" "$pkgdir/usr/bin/catsh"
     install -Dm644 docs/cat.1 "$pkgdir/usr/share/man/man1/cat.1"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
