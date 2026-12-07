@@ -1,6 +1,6 @@
 # Maintainer: ReTylinate <ReTylinate@users.noreply.github.com>
 pkgname=cat-shell-git
-pkgver=r12.3a0a6df
+pkgver=r14.5ff28bf
 pkgrel=1
 pkgdesc="A fish-eating con-cat-enated shell with :3 built in"
 arch=('x86_64' 'aarch64')
@@ -23,7 +23,7 @@ pkgver() {
 
 build() {
     cd "$pkgname"
-    export CARGO_TARGET_DIR="$srcdir/target"
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$srcdir/target}"
     cargo build --release --locked -p cat-shell
 }
 

@@ -1,6 +1,6 @@
 # Maintainer: ReTylinate <ReTylinate@users.noreply.github.com>
 pkgname=tricolon-git
-pkgver=r12.3a0a6df
+pkgver=r14.5ff28bf
 pkgrel=1
 pkgdesc="The :3 command suite: code health, tree badges, network diagnostics"
 arch=('x86_64' 'aarch64')
@@ -21,7 +21,7 @@ pkgver() {
 
 build() {
     cd "$pkgname"
-    export CARGO_TARGET_DIR="$srcdir/target"
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$srcdir/target}"
     cargo build --release --locked
 }
 
