@@ -13,15 +13,26 @@ $ :3 --tree        # tree with health badges
 $ :3 -c -ul        # network test as a cat face
 ```
 
-## Build
+## Install
 
-Requires `rust`, `fish`, `bash`, `libarchive`.
+Releases carry built `.pkg.tar.zst` packages:
 
-```
-cargo build --release
-./install.sh            # or: makepkg -si in packaging/arch
+```sh
+sudo pacman -U tricolon-git-*-x86_64.pkg.tar.zst cat-shell-git-*-x86_64.pkg.tar.zst
 cat                     # first run: backup, chsh, hunt
 ```
+
+Or build locally:
+
+```sh
+cargo build --release
+./install.sh            # or: cd packaging/arch/tricolon && makepkg -si
+cat
+```
+
+No AUR account exists for this project (registration is closed), so use the
+release packages, `install.sh`, or `makepkg -si`. `scripts/pkg.sh` builds
+both packages.
 
 ## First run
 

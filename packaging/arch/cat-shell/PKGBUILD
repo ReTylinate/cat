@@ -1,6 +1,6 @@
 # Maintainer: ReTylinate <ReTylinate@users.noreply.github.com>
 pkgname=cat-shell-git
-pkgver=r6.892da1b
+pkgver=r12.3a0a6df
 pkgrel=1
 pkgdesc="A fish-eating con-cat-enated shell with :3 built in"
 arch=('x86_64' 'aarch64')

@@ -3,7 +3,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 ln -sfn "$root" /tmp/cat-src
-export CAT_SRC=/tmp/cat-src
+export CAT_SRC=file:///tmp/cat-src
 for p in tricolon cat-shell; do
     cd "$root/packaging/arch/$p"
     rm -rf "$p-git" src pkg
