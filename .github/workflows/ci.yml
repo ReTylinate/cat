@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm rust gcc git fish bash tree libarchive python
+      - uses: actions/checkout@v4
+      - run: cargo test --workspace
+      - run: python3 scripts/smoke.py
+      - run: |
+          cd packaging/arch/tricolon && makepkg --nodeps -f
+          cd ../cat-shell && makepkg --nodeps -f
+      - run: pacman -S --noconfirm namcap && namcap packaging/arch/*/*.pkg.tar.zst
+
+  msys2:
+    runs-on: windows-latest
+    continue-on-error: true
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MSYS
+          update: false
+          install: rust gcc git fish bash make
+      - uses: actions/checkout@v4
+      - run: cargo test --workspace --exclude cat-shell
