@@ -4,7 +4,7 @@
 	bare = true
 	ignorecase = true
 [remote "origin"]
-	url = file:///src
+	url = file:///tmp/cat-src
 	tagOpt = --no-tags
 	fetch = +refs/*:refs/*
 	mirror = true

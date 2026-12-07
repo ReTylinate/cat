@@ -1,6 +1,6 @@
 pkgbase = cat-shell-git
 	pkgdesc = A fish-eating con-cat-enated shell with :3 built in
-	pkgver = r4.43dbe45
+	pkgver = r6.892da1b
 	pkgrel = 1
 	url = https://example.invalid/cat
 	install = cat-shell.install
@@ -14,7 +14,7 @@ pkgbase = cat-shell-git
 	depends = coreutils
 	optdepends = fish: the thing you hunt; cat cannot run fish code without one
 	options = !debug
-	source = cat-shell-git::git+file:///src
+	source = cat-shell-git::git+file:///tmp/cat-src
 	sha256sums = SKIP
 
 pkgname = cat-shell-git

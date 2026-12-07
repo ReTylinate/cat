@@ -28,7 +28,7 @@ for d in (HOME, BINPATH, NBIN, INSTALL,
     os.makedirs(d, exist_ok=True)
 
 for tool in ("bash", "cat", "sh", "printf", "stty", "curl", "bsdtar", "sha256sum",
-             "mv", "rm", "mkdir", "chmod", "getent", "sed", "grep", "zstd", "env"):
+             "mv", "rm", "mkdir", "chmod", "getent", "sed", "grep", "zstd", "env", "sudo"):
     src = shutil.which(tool)
     if src:
         os.symlink(src, os.path.join(NBIN, tool))
@@ -173,6 +173,24 @@ s.cmd("gs", "git status")
 s.send("exit\r")
 check(s.wait() in (0, None), "clean exit failed")
 
+# 1b. Prompt toggle and the idle nap.
+CWD = os.getcwd()
+SHORT = "/".join("" if i == 0 else part[:1] for i, part in enumerate(CWD.split("/")))
+with open(os.path.join(ROOT, "cfg", "cat", "config.toml"), "w") as f:
+    f.write("nap_secs = 1\n")
+s = Session("--no-chsh", "--no-hunter")
+s.expect(":3 ")
+s.send("\x1bp")
+s.expect(f":3 {SHORT}> ")
+s.send("\x1bp")
+s.expect(f":3 {CWD}> ")
+s.send("\x1bp")
+s.expect("@")
+s.expect("zzz", timeout=8)
+s.cmd("echo (math 20+22)", "42")
+s.send("exit\r")
+s.wait()
+
 # 2. Second launch with a new fish outside: crash, both erased, cat uninstalls.
 shutil.copy(PRISTINE, os.path.join(BINPATH, "fish"))
 s = Session("--no-chsh", "--no-hunter")
@@ -218,8 +236,10 @@ check(b"Yummy" in out.stdout, "missing Yummy")
 
 # 5. restore puts fish back, cat stays hungry.
 FISH_DIR = os.path.join(HOME, ".local", "bin")
+MANIFEST = os.path.join(ROOT, "cfg", "cat", "stomach", "manifest.json")
+check(os.path.exists(MANIFEST), "manifest missing before restore")
 out = run("--restore-fish", env=STARVE_ENV)
-check(out.returncode == 0, "restore failed")
+check(out.returncode == 0, f"restore failed: {out.stderr.decode()[:300]}")
 check(os.path.exists(FISH_BIN), "restore did not return the fish")
 check(not fed(), "restore left a fish inside")
 

@@ -57,11 +57,14 @@ scripts/arch.sh 'cargo test'
 scripts/arch.sh 'crate=1 cargo test'   # at the prompt
 ```
 
-Everything builds and tests inside `archlinux:latest`; source is mounted at
-`/src`, build artifacts live on an ext4 volume at `/target`.
+Everything builds and tests inside Arch: natively in the `Arch` WSL distro,
+with the container path kept as a fallback. Source lives at
+`/mnt/c/Users/disgu/Documents/Default Project`, artifacts in `/home/dev/target`.
 
-The container expects a running Docker daemon in WSL. Start it once with
-`sudo dockerd &` if `scripts/arch.sh` reports it is down.
+```sh
+scripts/arch.sh 'cargo test'
+scripts/arch.sh 'python3 scripts/smoke.py'
+```
 
 ## Recovery
 

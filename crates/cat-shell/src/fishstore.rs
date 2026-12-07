@@ -124,10 +124,7 @@ pub fn eat(path: &Path, origin: &str) -> io::Result<Eat> {
         return Ok(Eat::Duplicate);
     }
     move_file(path, &internal())?;
-    use std::os::unix::fs::PermissionsExt;
-    let mut perms = std::fs::metadata(internal())?.permissions();
-    perms.set_mode(0o755);
-    std::fs::set_permissions(internal(), perms)?;
+    adopt(&internal())?;
     let mut ledger = Ledger::load();
     ledger.fish.push(EatenFish {
         version: fish::fish_version(&internal()).unwrap_or_else(|| "unknown".into()),
@@ -139,15 +136,59 @@ pub fn eat(path: &Path, origin: &str) -> io::Result<Eat> {
     Ok(Eat::Fed)
 }
 
+fn run_root(prog: &str, args: &[&str]) -> io::Result<std::process::ExitStatus> {
+    if is_root() {
+        return Command::new(prog).args(args).status();
+    }
+    match Command::new("sudo").arg(prog).args(args).status() {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            Command::new("/usr/bin/sudo").arg(prog).args(args).status()
+        }
+        other => other,
+    }
+}
+
+fn adopt(path: &Path) -> io::Result<()> {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let meta = std::fs::metadata(path)?;
+    let uid = unsafe { libc::geteuid() };
+    let gid = unsafe { libc::getegid() };
+    let owned = format!("{uid}:{gid}");
+    let path_s = path.display().to_string();
+    if meta.uid() != uid || meta.gid() != gid {
+        root_cmd("chown", &[&owned, &path_s])?;
+    }
+    let mut perms = std::fs::metadata(path)?.permissions();
+    perms.set_mode(0o755);
+    if std::fs::set_permissions(path, perms).is_err() {
+        root_cmd("chmod", &["755", &path_s])?;
+    }
+    Ok(())
+}
+
+fn root_cmd(prog: &str, args: &[&str]) -> io::Result<()> {
+    let status = run_root(prog, args)?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(io::Error::other(format!("{prog} failed")))
+    }
+}
+
+fn remove_as_root(path: &Path) {
+    if std::fs::remove_file(path).is_ok() {
+        return;
+    }
+    let _ = run_root("rm", &["-f", &path.display().to_string()]);
+}
+
 pub fn move_file(src: &Path, dst: &Path) -> io::Result<()> {
     if std::fs::rename(src, dst).is_ok() {
         return Ok(());
     }
-    let status = if is_root() {
-        Command::new("mv").arg(src).arg(dst).status()?
-    } else {
-        Command::new("sudo").arg("mv").arg(src).arg(dst).status()?
-    };
+    let src_s = src.display().to_string();
+    let dst_s = dst.display().to_string();
+    let status = run_root("mv", &[&src_s, &dst_s])?;
     if !status.success() {
         return Err(io::Error::other(format!(
             "could not move {}",
@@ -163,7 +204,7 @@ pub fn restore() -> io::Result<()> {
             .map_err(io::Error::other)?;
     if internal().exists() {
         if manifest.fish_path.exists() {
-            let _ = std::fs::remove_file(&manifest.fish_path);
+            remove_as_root(&manifest.fish_path);
         }
         move_file(&internal(), &manifest.fish_path)?;
     }

@@ -1,6 +1,6 @@
 pkgbase = tricolon-git
 	pkgdesc = The :3 command suite: code health, tree badges, network diagnostics
-	pkgver = r4.43dbe45
+	pkgver = r6.892da1b
 	pkgrel = 1
 	url = https://example.invalid/cat
 	arch = x86_64
@@ -8,8 +8,10 @@ pkgbase = tricolon-git
 	license = MIT
 	makedepends = cargo
 	makedepends = git
+	depends = glibc
+	depends = gcc-libs
 	options = !debug
-	source = tricolon-git::git+file:///src
+	source = tricolon-git::git+file:///tmp/cat-src
 	sha256sums = SKIP
 
 pkgname = tricolon-git
