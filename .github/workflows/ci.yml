@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      - run: pacman -Syu --noconfirm rust gcc git fish bash tree libarchive python
+      - run: pacman -Syu --noconfirm rust gcc git fish bash tree libarchive python base-devel fakeroot namcap
       - uses: actions/checkout@v4
       - run: cargo test --workspace
       - run: cargo run -q -p tricolon -- --no-clippy --no-color .
