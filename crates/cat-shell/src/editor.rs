@@ -23,6 +23,7 @@ pub struct Hooks<'a> {
     pub nap_secs: u64,
     pub suggest: &'a dyn Fn(&str) -> Option<String>,
     pub complete: &'a dyn Fn(&str, usize) -> Vec<String>,
+    pub abbrs: &'a [(String, String)],
 }
 
 enum Key {
@@ -299,6 +300,7 @@ impl Editor {
                 Key::CtrlD if self.buffer.is_empty() => return Ok(None),
                 Key::CtrlD => {}
                 Key::Enter => {
+                    self.expand(hooks.abbrs);
                     let line: String = self.buffer.iter().collect();
                     self.push_history(&line);
                     write!(out, "{line}\r\n")?;
@@ -353,6 +355,9 @@ impl Editor {
                 }
                 Key::Char(c) => {
                     comps.clear();
+                    if c == ' ' {
+                        self.expand(hooks.abbrs);
+                    }
                     self.buffer.insert(self.cursor, c);
                     self.cursor += 1;
                 }
@@ -364,8 +369,29 @@ impl Editor {
         }
     }
 
-    fn history_up(&mut self) {
-        if self.history.is_empty() {
+    /// Replace the token before the cursor with its abbreviation expansion.
+    fn expand(&mut self, abbrs: &[(String, String)]) {
+        if abbrs.is_empty() || self.cursor == 0 {
+            return;
+        }
+        let start = self.buffer[..self.cursor]
+            .iter()
+            .rposition(|c| c.is_whitespace())
+            .map(|i| i + 1)
+            .unwrap_or(0);
+        let token: String = self.buffer[start..self.cursor].iter().collect();
+        if token.is_empty() {
+            return;
+        }
+        if let Some((_, expansion)) = abbrs.iter().find(|(name, _)| name == &token) {
+            let chars: Vec<char> = expansion.chars().collect();
+            let len = chars.len();
+            self.buffer.splice(start..self.cursor, chars);
+            self.cursor = start + len;
+        }
+    }
+
+    fn history_up(&mut self) {        if self.history.is_empty() {
             return;
         }
         let idx = match self.hist_idx {

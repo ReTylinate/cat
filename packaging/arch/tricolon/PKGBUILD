@@ -1,6 +1,6 @@
 # Maintainer: cat <cat@localhost>
 pkgname=tricolon-git
-pkgver=r1.0000000
+pkgver=r1.e3f4929
 pkgrel=1
 pkgdesc="The :3 command suite: code health, tree badges, network diagnostics"
 arch=('x86_64' 'aarch64')

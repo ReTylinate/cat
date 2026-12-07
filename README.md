@@ -67,3 +67,7 @@ back and removes cat. Uninstalling restores configs too.
 `~/.config/cat/stomach` holds everything eaten.
 
 Do not launch cat again if you intend to keep a recovered fish.
+
+Package users: prefer `pacman -R cat-shell-git` over `cat --uninstall` so
+pacman's database stays honest. The self-uninstaller is for script installs
+and for the starving/overfed exits.

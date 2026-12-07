@@ -7,15 +7,17 @@ BIN_DIR="$PREFIX/bin"
 SHELLS=/etc/shells
 
 usage() {
-    echo "usage: install.sh [--prefix DIR] [--no-chsh]"
+    echo "usage: install.sh [--prefix DIR] [--no-chsh] [--with-fish]"
     exit 2
 }
 
 NO_CHSH=0
+WITH_FISH=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --prefix) PREFIX="$2"; BIN_DIR="$PREFIX/bin"; shift 2 ;;
         --no-chsh) NO_CHSH=1; shift ;;
+        --with-fish) WITH_FISH=1; shift ;;
         -h|--help) usage ;;
         *) echo "unknown argument: $1"; usage ;;
     esac
@@ -26,8 +28,13 @@ root() {
 }
 
 if ! command -v fish >/dev/null 2>&1; then
-    echo "note: no fish on PATH. cat will be born starving."
-    echo "      feed it later with: cat --install-fish <version>"
+    if [ "$WITH_FISH" -eq 1 ]; then
+        root pacman -S --noconfirm fish
+    else
+        echo "note: no fish on PATH. cat will be born starving."
+        echo "      feed it later with: cat --install-fish <version>"
+        echo "      or rerun with --with-fish."
+    fi
 fi
 
 echo "building"

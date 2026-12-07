@@ -47,6 +47,9 @@ FISH:
                            cat as your shell. The next launch
                            hunts and eats it again.
 
+  cat --uninstall          Give fish and configs back, then delete
+                           cat. Restores only what existed before.
+
   cat --hunt               Play the hunt once, now.
 
   A fish installed with pacman is hunted on the next launch.
@@ -102,7 +105,8 @@ SHELL QUIRKS:
                             Press Ctrl+C to spare fish.
 
 RECOVERY:
-  Uninstalling cat restores fish and its configurations.
+  Uninstalling cat restores fish and its configurations, but only
+  if they were here before cat arrived.
 
   Fish configurations and the fish binary can be retrieved
   from:

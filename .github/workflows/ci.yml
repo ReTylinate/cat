@@ -24,8 +24,10 @@ jobs:
       - run: cargo test --workspace
       - run: python3 scripts/smoke.py
       - run: |
-          cd packaging/arch/tricolon && makepkg --nodeps -f
-          cd ../cat-shell && makepkg --nodeps -f
+          useradd -m builder || true
+          chown -R builder .
+          runuser -u builder -- env CARGO_TARGET_DIR="$PWD/target" bash -lc 'cd packaging/arch/tricolon && makepkg --nodeps -f'
+          runuser -u builder -- env CARGO_TARGET_DIR="$PWD/target" bash -lc 'cd packaging/arch/cat-shell && makepkg --nodeps -f'
       - run: pacman -S --noconfirm namcap && namcap packaging/arch/*/*.pkg.tar.zst
 
   msys2:

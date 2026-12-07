@@ -1,0 +1,69 @@
+.TH CAT 1 "cat 0.1.0" "User Commands"
+.SH NAME
+cat \- the con-cat-enated shell
+.SH SYNOPSIS
+.B cat
+.br
+.B cat cat
+.br
+.B cat \fIFILE\fR...
+.SH DESCRIPTION
+.B cat
+with no arguments opens a fish-powered interactive shell. The shell eats
+fish, renders your fish prompt, and gives bash pastes to a bash bridge.
+.PP
+.B cat cat
+prints help, lore, and rules. Every other invocation runs the real
+.BR cat (1).
+.SH FISH
+A fish on PATH is hunted on the next launch and moved into
+.IR ~/.config/cat/stomach .
+Two fish at once is fatal: cat eats both, crashes with SIGSEGV, and
+uninstalls itself.
+.PP
+A starving cat runs bash only and wears
+.BR ":<" .
+Two starving launches and it forgets how to hunt; a third and it
+uninstalls itself. Neither path puts fish or configs back unless they
+existed before cat was installed.
+.SH OPTIONS
+.TP
+.BR \-if ", " \-\-install-fish " \fIVERSION\fR"
+Download that exact fish from the Arch archive and eat it.
+.TP
+.B \-\-fish-list
+List stored versions.
+.TP
+.B \-\-fish-use \fIVERSION\fR
+Feed a stored version.
+.TP
+.B \-\-fish-remove \fIVERSION\fR
+Delete a stored version.
+.TP
+.B \-\-restore-fish
+Put the eaten fish back. The next launch hunts it again.
+.TP
+.B \-\-uninstall
+Give back what existed before and remove cat.
+.TP
+.B \-\-hunt
+Play the hunt once.
+.TP
+.B \-\-no-chsh
+Do not change the login shell.
+.TP
+.B \-\-no-hunter
+Eat silently, no countdown.
+.SH KEYBINDS
+.TP
+.B Alt+P
+Cycle the prompt.
+.SH EXIT STATUS
+139 when the cat ate two fish.
+.SH FILES
+.I ~/.config/cat/stomach
+holds eaten fish and backed-up configs.
+.SH SEE ALSO
+.BR fish (1),
+.BR bash (1),
+.B ":3" (1)

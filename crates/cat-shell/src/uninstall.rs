@@ -119,6 +119,17 @@ fn remove_self() -> Vec<PathBuf> {
             }
         }
     }
+    for p in [
+        PathBuf::from("/usr/local/bin/cat"),
+        PathBuf::from("/usr/local/bin/catsh"),
+    ] {
+        if p.symlink_metadata().is_ok() {
+            targets.push(p);
+        }
+    }
+    for p in ["/usr/local/bin/cat", "/usr/local/bin/:3", "/usr/local/bin/tricolon"] {
+        targets.push(PathBuf::from(p));
+    }
     targets.sort();
     targets.dedup();
     for t in targets {
