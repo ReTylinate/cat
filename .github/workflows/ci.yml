@@ -54,3 +54,19 @@ jobs:
           OUT=/out bash tricolon/packaging/debian/build.sh 0.1.0
           OUT=/out bash packaging/debian/build.sh 0.1.0
       - run: DEBS=/out sh packaging/debian/test.sh
+
+  msys2:
+    runs-on: windows-latest
+    continue-on-error: true
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MSYS
+          update: false
+          install: rust gcc git fish bash make python
+      - uses: actions/checkout@v4
+      - run: cargo test --workspace
+      - run: python scripts/smoke.py
