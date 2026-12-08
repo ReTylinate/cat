@@ -3,8 +3,9 @@
 A fish-inspired shell that eats your fish, plus **`:3`**, a code-health and
 network-diagnostics toy.
 
-Target platform: Arch Linux and CachyOS. Linux only. The shell is a fish
-front-end: fish executes, cat edits, prompts, and keeps the cat fed.
+Target platform: Arch Linux and CachyOS. Linux first; MSYS2 builds are a
+side project. The shell is a fish front-end: fish executes, cat edits,
+prompts, and keeps the cat fed.
 
 ```
 $ cat cat          # the real help
@@ -29,6 +30,23 @@ https://github.com/ReTylinate/tricolon.
 ```sh
 sudo pacman -U tricolon-git-*-x86_64.pkg.tar.zst
 ```
+
+Other platforms, from their release tags:
+
+```sh
+# Debian/Ubuntu, amd64 or arm64
+sudo apt-get install ./tricolon_0.1.0_*.deb ./cat-shell_0.1.0_*.deb
+
+# Windows: MSYS2 only, not native Win32
+unzip tricolon-*-win64.zip; (cd tricolon-* && ./install.sh)
+unzip cat-*-win64.zip;     (cd cat-* && ./install.sh)
+
+# Arch aarch64: the -aarch64 packages
+sudo pacman -U tricolon-git-*-aarch64.pkg.tar.zst cat-shell-git-*-aarch64.pkg.tar.zst
+```
+
+The arm64 binaries are cross-compiled and checked under `qemu-aarch64`, not
+on physical hardware.
 
 Or build locally:
 
