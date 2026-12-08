@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     container: debian:stable-slim
     steps:
-      - run: apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc git libc6-dev pkg-config dpkg-dev gzip
+      - run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gcc git libc6-dev pkg-config dpkg-dev gzip
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
