@@ -1,0 +1,33 @@
+# Maintainer: ReTylinate <ReTylinate@users.noreply.github.com>
+pkgname=cat-shell-git
+pkgver=r1.0000000
+pkgrel=1
+pkgdesc="cat, the con-cat-enated shell (MSYS2)"
+arch=('i686' 'x86_64')
+url="https://github.com/ReTylinate/cat"
+license=('MIT')
+depends=('bash' 'coreutils')
+optdepends=('fish: the thing you hunt')
+makedepends=('rust' 'git')
+: "${CAT_SRC:=https://github.com/ReTylinate/cat.git}"
+source=("$pkgname::git+$CAT_SRC")
+sha256sums=('SKIP')
+install=cat-shell.install
+
+pkgver() {
+    cd "$pkgname"
+    printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+    cd "$pkgname"
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$srcdir/target}"
+    cargo build --release --locked -p cat-shell
+}
+
+package() {
+    cd "$pkgname"
+    target_dir="${CARGO_TARGET_DIR:-$srcdir/target}"
+    install -Dm755 "$target_dir/release/catsh.exe" "$pkgdir/usr/bin/catsh.exe"
+    install -Dm644 docs/cat.1 "$pkgdir/usr/share/man/man1/catsh.1"
+}

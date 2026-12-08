@@ -55,7 +55,7 @@ pub fn install_fish() -> bool {
     let Some(m) = manager() else {
         return false;
     };
-    let status = if is_root() {
+    let status = if is_root() || paths::which("sudo").is_none() {
         Command::new(m.name()).args(m.args()).status()
     } else {
         Command::new("sudo").arg(m.name()).args(m.args()).status()

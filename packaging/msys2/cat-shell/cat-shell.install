@@ -1,0 +1,19 @@
+post_install() {
+    grep -qx /usr/bin/catsh.exe /etc/shells 2>/dev/null || echo /usr/bin/catsh.exe >>/etc/shells
+    if [ ! -e /usr/local/bin/cat ]; then
+        mkdir -p /usr/local/bin
+        ln -sf /usr/bin/catsh.exe /usr/local/bin/cat
+    fi
+    echo "run cat to finish setup"
+}
+
+post_upgrade() {
+    post_install
+}
+
+pre_remove() {
+    if [ -L /usr/local/bin/cat ] && [ "$(readlink /usr/local/bin/cat)" = /usr/bin/catsh.exe ]; then
+        rm -f /usr/local/bin/cat
+    fi
+    sed -i '\|^/usr/bin/catsh.exe$|d' /etc/shells 2>/dev/null || true
+}
