@@ -84,7 +84,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 [[package]]
 name = "kitty-core"
 version = "0.1.0"
-source = "git+https://github.com/ReTylinate/tricolon#7a9c5f5675ec2485f5ff5b02a4df65a3b6f2a329"
+source = "git+https://github.com/ReTylinate/tricolon#baeb8ac13ea1c5cda74acf33ca3903eabcd00bbc"
 dependencies = [
  "serde",
  "serde_json",
