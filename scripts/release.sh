@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cut both release streams. Usage: scripts/release.sh 0.1.0
+# Cut a cat release. Needs the matching tricolon package in TRI_PKG.
 set -euo pipefail
 ver="${1:?usage: release.sh VERSION}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,4 +11,4 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/target}" bash scripts/pkg.sh
-exec bash scripts/publish-release.sh "$ver"
+bash scripts/publish-release.sh "$ver"

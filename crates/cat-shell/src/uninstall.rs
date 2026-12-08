@@ -27,8 +27,7 @@ fn ensure_fish() -> bool {
     if paths::system_fish().is_some() {
         return true;
     }
-    let ok = root("pacman", &["-S", "--noconfirm", "fish"]);
-    ok && paths::system_fish().is_some()
+    crate::distro::install_fish()
 }
 
 fn restore_configs_only() -> std::io::Result<()> {
@@ -173,7 +172,11 @@ pub fn tear_down(out: &mut impl Write) -> std::io::Result<()> {
         if ensure_fish() {
             writeln!(out, "fish is installed")?;
         } else {
-            writeln!(out, "could not install fish; run sudo pacman -S fish")?;
+            writeln!(
+                out,
+                "could not install fish; run {}",
+                crate::distro::install_hint()
+            )?;
         }
     } else {
         writeln!(

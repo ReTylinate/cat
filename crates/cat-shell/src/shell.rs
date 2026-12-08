@@ -7,6 +7,7 @@ use kitty_core::config::{Config, PromptMode};
 use kitty_core::paths;
 use kitty_core::satiety::{Hunger, Launch};
 
+use crate::distro;
 use crate::editor::{Editor, Hooks, Read};
 use crate::engine::{self, looks_bash, strip_force, Engine, Kind};
 use crate::fishstore;
@@ -53,7 +54,11 @@ pub fn run(opts: Options) -> i32 {
             fed = eat(&mut out, &fish, &opts, &mut hunger, true);
         } else {
             let _ = writeln!(out, "No fish on your system.");
-            let _ = writeln!(out, "{}", Hunger::starving_hint(false, hunger.hunt_lost));
+            let _ = writeln!(
+                out,
+                "{}",
+                Hunger::starving_hint(false, hunger.hunt_lost, &distro::install_hint())
+            );
         }
         if !opts.no_chsh {
             if let Err(e) = setup::set_login_shell() {
@@ -76,7 +81,11 @@ pub fn run(opts: Options) -> i32 {
                 let _ = writeln!(
                     out,
                     "{}",
-                    Hunger::starving_hint(paths::system_fish().is_some(), true)
+                    Hunger::starving_hint(
+                        paths::system_fish().is_some(),
+                        true,
+                        &distro::install_hint(),
+                    )
                 );
             }
             Launch::Hopeless => {
@@ -96,7 +105,11 @@ pub fn run(opts: Options) -> i32 {
                     let _ = writeln!(
                         out,
                         "{}",
-                        Hunger::starving_hint(paths::system_fish().is_some(), hunger.hunt_lost)
+                        Hunger::starving_hint(
+                            paths::system_fish().is_some(),
+                            hunger.hunt_lost,
+                            &distro::install_hint(),
+                        )
                     );
                 }
             }

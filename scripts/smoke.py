@@ -15,7 +15,10 @@ import time
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGET = os.environ.get("CARGO_TARGET_DIR", os.path.join(ROOTDIR, "target"))
 SRC_BIN = os.path.join(TARGET, "debug", "catsh")
-SRC_TRI = os.path.join(TARGET, "debug", "tricolon")
+TRI_BIN = os.environ.get("TRI_BIN")
+if not TRI_BIN:
+    candidate = os.path.join(TARGET, "debug", "tricolon")
+    TRI_BIN = candidate if os.path.exists(candidate) else None
 
 ROOT = tempfile.mkdtemp(prefix="cat-smoke-")
 HOME = os.path.join(ROOT, "home")
@@ -42,8 +45,8 @@ def install_copy():
     shutil.copy(SRC_BIN, BIN)
     if not os.path.lexists(CAT):
         os.symlink(BIN, CAT)
-    if SRC_TRI and os.path.exists(SRC_TRI) and not os.path.lexists(THREE):
-        os.symlink(SRC_TRI, THREE)
+    if TRI_BIN and not os.path.lexists(THREE):
+        os.symlink(TRI_BIN, THREE)
 
 
 install_copy()
@@ -167,8 +170,9 @@ s.expect(":3 ", prompt_at)
 s.cmd("echo (math 6+36)", "42")
 s.cmd("fish! echo (string upper abc)", "ABC")
 s.cmd("bash! echo $((7*7))", "49")
-s.cmd(":3 -c -u", "armed")
-s.cmd("echo Left", "Weft")
+if TRI_BIN:
+    s.cmd(":3 -c -u", "armed")
+    s.cmd("echo Left", "Weft")
 s.cmd("gs", "git status")
 s.send("exit\r")
 check(s.wait() in (0, None), "clean exit failed")
@@ -196,7 +200,7 @@ shutil.copy(PRISTINE, os.path.join(BINPATH, "fish"))
 s = Session("--no-chsh", "--no-hunter")
 s.expect("Two fish?")
 s.expect("uninstalling itself")
-status = s.wait()
+status = s.wait(timeout=120)
 check(status is not None and os.WIFSIGNALED(status) and os.WTERMSIG(status) == 11,
       f"expected SIGSEGV crash, got {status}")
 check(not fed(), "crash left a fish inside")

@@ -1,3 +1,4 @@
+mod distro;
 mod editor;
 mod engine;
 mod fishstore;
