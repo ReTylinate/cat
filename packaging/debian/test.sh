@@ -1,8 +1,9 @@
 #!/bin/sh
 # Run inside a throwaway Debian container with the .debs at /debs.
 set -eu
+DEBS="${DEBS:-/debs}"
 apt-get update -qq
-apt-get install -y -qq /debs/tricolon_*.deb /debs/cat-shell_*.deb
+apt-get install -y -qq "$DEBS"/tricolon_*.deb "$DEBS"/cat-shell_*.deb
 
 :3 --version
 cat cat | head -1

@@ -10,6 +10,7 @@ trap 'rm -rf "$work"' EXIT
 
 cd "$root"
 cargo build --release --locked -p cat-shell
+bin="${CARGO_TARGET_DIR:-$root/target}/release"
 
 dir="$work/cat-shell"
 mkdir -p "$dir/DEBIAN" "$dir/usr/bin" "$dir/usr/share/man/man1" "$dir/usr/share/doc/cat-shell"
@@ -48,7 +49,7 @@ fi
 sed -i '\|^/usr/bin/catsh$|d' /etc/shells 2>/dev/null || true
 EOF
 
-install -m755 target/release/catsh "$dir/usr/bin/catsh"
+install -m755 "$bin/catsh" "$dir/usr/bin/catsh"
 gzip -9c docs/cat.1 >"$dir/usr/share/man/man1/catsh.1.gz"
 cp README.md "$dir/usr/share/doc/cat-shell/README.md"
 

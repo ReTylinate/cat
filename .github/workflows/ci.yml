@@ -38,3 +38,19 @@ jobs:
           chown -R builder .
           runuser -u builder -- env CARGO_TARGET_DIR="$PWD/target" bash -lc 'cd packaging/arch/cat-shell && makepkg --nodeps -f'
       - run: namcap packaging/arch/cat-shell/*.pkg.tar.zst
+
+  debian:
+    runs-on: ubuntu-latest
+    container: debian:stable-slim
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc git libc6-dev pkg-config dpkg-dev gzip
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ReTylinate/tricolon
+          path: tricolon
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          OUT=/out bash tricolon/packaging/debian/build.sh 0.1.0
+          OUT=/out bash packaging/debian/build.sh 0.1.0
+      - run: DEBS=/out sh packaging/debian/test.sh
