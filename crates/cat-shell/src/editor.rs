@@ -296,7 +296,6 @@ impl Editor {
                     self.buffer.clear();
                     self.cursor = 0;
                     last_prompt = prompt();
-                    self.draw(&last_prompt, hooks, out)?;
                 }
                 Key::CtrlD if self.buffer.is_empty() => return Ok(None),
                 Key::CtrlD => {}
@@ -305,7 +304,6 @@ impl Editor {
                     self.expand(hooks.abbrs);
                     let line: String = self.buffer.iter().collect();
                     self.push_history(&line);
-                    write!(out, "{line}\r\n")?;
                     return Ok(Some(line));
                 }
                 Key::Backspace => {
@@ -368,6 +366,7 @@ impl Editor {
             if !matches!(key, Key::Tab | Key::Up | Key::Down | Key::Left | Key::Right) {
                 comps.clear();
             }
+            self.draw(&last_prompt, hooks, out)?;
         }
     }
 
@@ -437,13 +436,50 @@ impl Editor {
         if !suggestion.is_empty() {
             write!(out, "\x1b[90m{suggestion}\x1b[0m")?;
         }
-        let used = UnicodeWidthStr::width(prompt) + UnicodeWidthStr::width(text.as_str());
+        let used = visible_width(prompt) + UnicodeWidthStr::width(text.as_str());
         write!(out, "\r")?;
         if used > 0 {
             write!(out, "\x1b[{used}C")?;
         }
         out.flush()
     }
+}
+
+/// Terminal width of `s`, ignoring ANSI CSI/OSC sequences so a coloured
+/// prompt does not push the cursor past the text.
+fn visible_width(s: &str) -> usize {
+    let mut plain = String::with_capacity(s.len());
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\x1b' {
+            plain.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('[') => {
+                for c in chars.by_ref() {
+                    if ('@'..='~').contains(&c) {
+                        break;
+                    }
+                }
+            }
+            Some(']') => {
+                while let Some(c) = chars.next() {
+                    if c == '\x07' {
+                        break;
+                    }
+                    if c == '\x1b' {
+                        if chars.peek() == Some(&'\\') {
+                            chars.next();
+                        }
+                        break;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    UnicodeWidthStr::width(plain.as_str())
 }
 
 #[cfg(test)]
@@ -484,5 +520,13 @@ mod tests {
         e.push_history("a");
         e.push_history(" ");
         assert_eq!(e.history, vec!["a"]);
+    }
+
+    #[test]
+    fn ansi_sequences_do_not_count_as_width() {
+        assert_eq!(visible_width("\x1b[31mab\x1b[0m"), 2);
+        assert_eq!(visible_width("\x1b]0;title\x07ab"), 2);
+        assert_eq!(visible_width("\x1b]8;;http://x\x1b\\link\x1b]8;;\x1b\\"), 4);
+        assert_eq!(visible_width("\x1b[m:3 \x1b[34m~>\x1b[0m "), 6);
     }
 }

@@ -8,10 +8,64 @@ use std::fs::File;
 use std::io::{self, Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::process::CommandExt;
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 const MARK: &[u8] = b"@@CAT@:";
 const END: &[u8] = b"@@";
+
+/// Run a short-lived program with stdout attached to a pty so it keeps its
+/// colours, then return whatever it printed.
+pub fn capture_tty(
+    prog: &Path,
+    args: &[&str],
+    cwd: &Path,
+    envs: &[(&str, String)],
+) -> io::Result<Vec<u8>> {
+    let (master, slave) = openpty()?;
+    let mut master = File::from(master);
+    let slave = File::from(slave);
+    let mut cmd = Command::new(prog);
+    cmd.args(args)
+        .current_dir(cwd)
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(slave.try_clone()?))
+        .stderr(Stdio::null());
+    for (k, v) in envs {
+        cmd.env(k, v);
+    }
+    let mut child = cmd.spawn()?;
+    drop(slave);
+    unsafe {
+        let flags = libc::fcntl(master.as_raw_fd(), libc::F_GETFL);
+        libc::fcntl(master.as_raw_fd(), libc::F_SETFL, flags | libc::O_NONBLOCK);
+    }
+    let mut out = Vec::new();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(1500);
+    loop {
+        let mut fd = libc::pollfd {
+            fd: master.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let n = unsafe { libc::poll(&mut fd, 1, 30) };
+        if n > 0 {
+            let mut buf = [0u8; 4096];
+            match master.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => out.extend_from_slice(&buf[..n]),
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
+                Err(e) => return Err(e),
+            }
+        }
+        if std::time::Instant::now() > deadline {
+            let _ = child.kill();
+            break;
+        }
+    }
+    let _ = child.wait();
+    Ok(out)
+}
 
 pub struct Outcome {
     pub status: i32,

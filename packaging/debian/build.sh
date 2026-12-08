@@ -3,14 +3,21 @@
 set -euo pipefail
 ver="${1:?usage: build.sh VERSION}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-arch="$(dpkg --print-architecture)"
+arch="${ARCH:-$(dpkg --print-architecture)}"
 out="${OUT:-$root/dist/debian}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 cd "$root"
-cargo build --release --locked -p cat-shell
-bin="${CARGO_TARGET_DIR:-$root/target}/release"
+if [ -n "${BIN:-}" ]; then
+    bin="$BIN"
+else
+    extra=""
+    [ -n "${TARGET:-}" ] && extra="--target $TARGET"
+    # shellcheck disable=SC2086
+    cargo build --release --locked -p cat-shell $extra
+    bin="${CARGO_TARGET_DIR:-$root/target}${TARGET:+/$TARGET}/release"
+fi
 
 dir="$work/cat-shell"
 mkdir -p "$dir/DEBIAN" "$dir/usr/bin" "$dir/usr/share/man/man1" "$dir/usr/share/doc/cat-shell"

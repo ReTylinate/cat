@@ -189,6 +189,11 @@ pub fn run(opts: Options) -> i32 {
         if line.trim().is_empty() {
             continue;
         }
+        if line.trim() == "cat cat" {
+            let _ = write!(out, "{}", crate::help::HELP);
+            let _ = out.flush();
+            continue;
+        }
         if matches!(line.trim(), "exit" | "logout") {
             break;
         }

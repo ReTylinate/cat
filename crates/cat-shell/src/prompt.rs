@@ -1,5 +1,4 @@
 use std::path::Path;
-use std::process::Command;
 
 use kitty_core::config::PromptMode;
 use kitty_core::face;
@@ -41,10 +40,6 @@ pub fn mood(fed: bool) -> &'static str {
     face::mood_face(fed)
 }
 
-fn quote(p: &Path) -> String {
-    format!("'{}'", p.display().to_string().replace('\'', "\\'"))
-}
-
 /// Render the user's own `fish_prompt` in a throwaway fish process.
 /// Fresh process, no line-editor echo.
 pub fn fish_prompt_text(cwd: &Path) -> Option<String> {
@@ -54,25 +49,13 @@ pub fn fish_prompt_text(cwd: &Path) -> Option<String> {
     } else {
         paths::system_fish()?
     };
-    let dir = paths::fish_config_dir();
-    let mut script = String::new();
-    if dir.join("config.fish").is_file() {
-        script.push_str(&format!("source {}; ", quote(&dir.join("config.fish"))));
-    }
-    if dir.join("conf.d").is_dir() {
-        script.push_str(&format!(
-            "for f in {}/conf.d/*.fish; source $f; end; ",
-            quote(&dir)
-        ));
-    }
-    script.push_str("if functions -q fish_prompt; fish_prompt; end");
-    let mut cmd = Command::new(bin);
-    cmd.arg("-c").arg(script).current_dir(cwd);
+    let script = "if functions -q fish_prompt; fish_prompt; end";
+    let mut envs: Vec<(&str, String)> = Vec::new();
     if let Some(root) = crate::fishstore::private_root() {
-        cmd.env("XDG_DATA_DIRS", crate::fishstore::data_dirs(&root));
+        envs.push(("XDG_DATA_DIRS", crate::fishstore::data_dirs(&root)));
     }
-    let out = cmd.output().ok()?;
-    let text = String::from_utf8_lossy(&out.stdout).replace('\n', " ");
+    let raw = crate::pty::capture_tty(&bin, &["-i", "-c", script], cwd, &envs).ok()?;
+    let text = String::from_utf8_lossy(&raw).replace('\n', " ");
     let text = text.trim_end().to_string();
     (!text.is_empty()).then_some(text)
 }
