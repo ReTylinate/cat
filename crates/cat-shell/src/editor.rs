@@ -46,6 +46,7 @@ enum Key {
     CtrlK,
     CtrlW,
     AltP,
+    Eof,
     None,
 }
 
@@ -125,7 +126,7 @@ impl Editor {
 
     fn read_key(&mut self) -> io::Result<Key> {
         let Some(b) = self.read_byte()? else {
-            return Ok(Key::None);
+            return Ok(Key::Eof);
         };
         Ok(match b {
             0x0d | 0x0a => Key::Enter,
@@ -299,6 +300,7 @@ impl Editor {
                 }
                 Key::CtrlD if self.buffer.is_empty() => return Ok(None),
                 Key::CtrlD => {}
+                Key::Eof => return Ok(None),
                 Key::Enter => {
                     self.expand(hooks.abbrs);
                     let line: String = self.buffer.iter().collect();
