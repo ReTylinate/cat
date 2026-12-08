@@ -7,8 +7,8 @@ matching `:3` package bundled in this release.
 Arch Linux (aarch64)
 --------------------
 
-    sudo pacman -U tricolon-0.1.0-1-aarch64.pkg.tar.zst \
-                   cat-shell-0.1.0-1-aarch64.pkg.tar.zst
+    sudo pacman -U tricolon-git-r12.8b01c71-1-aarch64.pkg.tar.zst \
+                   cat-shell-git-r31.537ecd7-1-aarch64.pkg.tar.zst
     cat
 
 Debian (arm64)

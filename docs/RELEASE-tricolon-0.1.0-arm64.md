@@ -7,7 +7,7 @@ an Arch package and a Debian package.
 Arch Linux (aarch64)
 --------------------
 
-    sudo pacman -U tricolon-0.1.0-1-aarch64.pkg.tar.zst
+    sudo pacman -U tricolon-git-r12.8b01c71-1-aarch64.pkg.tar.zst
     :3
 
 Debian (arm64)
