@@ -9,7 +9,12 @@ license=('MIT')
 depends=('tricolon-git' 'bash' 'coreutils')
 optdepends=('fish: the thing you hunt; cat cannot run fish code without one')
 makedepends=('cargo' 'git')
-options=(!debug)
+options=(!debug !strip)
+
+bin_dir() {
+    printf '%s%s/release' "${CARGO_TARGET_DIR:-$srcdir/target}" "${TARGET:+/$TARGET}"
+}
+
 # AUR: point CAT_SRC at the published clone, e.g. CAT_SRC=/tmp/cat-src.
 : "${CAT_SRC:=https://github.com/ReTylinate/cat.git}"
 source=("$pkgname::git+$CAT_SRC")
@@ -24,13 +29,15 @@ pkgver() {
 build() {
     cd "$pkgname"
     export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$srcdir/target}"
-    cargo build --release --locked -p cat-shell
+    extra=""
+    [ -n "${TARGET:-}" ] && extra="--target $TARGET"
+    # shellcheck disable=SC2086
+    cargo build --release --locked -p cat-shell $extra
 }
 
 package() {
     cd "$pkgname"
-    target_dir="${CARGO_TARGET_DIR:-$srcdir/target}"
-    install -Dm755 "$target_dir/release/catsh" "$pkgdir/usr/bin/catsh"
+    install -Dm755 "$(bin_dir)/catsh" "$pkgdir/usr/bin/catsh"
     install -Dm644 docs/cat.1 "$pkgdir/usr/share/man/man1/catsh.1"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
